@@ -3,7 +3,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { host, sample, route, exact, flex, fixture } = require('../dev/host')
-const { groups, difference, leg, savings, empty } = require('../client/view')
+const { checkFares, groups, difference, leg, savings, empty } = require('../client/view')
 const manifest = require('../trek-plugin.json')
 const query = { ...route, flexible: false }
 const flexible = { ...query, flexible: true }
@@ -17,9 +17,9 @@ async function setup(t, options) {
 
 test('first visit, suggestions, second visit and a separate home for each person', async t => {
   const { invoke, calls } = await setup(t)
-  assert.deepEqual(await invoke('/settings'), { start: sample.start_date, end: sample.end_date, currency: 'SGD', adults: 1 })
+  assert.deepEqual(await invoke('/settings'), { start: sample.start_date, end: sample.end_date, currency: 'GBP', adults: 1 })
   assert.equal(calls.length, 0)
-  assert.equal((await invoke('/locations', { q: 'Sing' })).places[0].value, 'city:SIN')
+  assert.equal((await invoke('/locations', { q: 'Lond' })).places[0].value, 'city:LON')
   await invoke('/save', route)
   const saved = await invoke('/settings')
   assert.equal(saved.from, route.from)
@@ -82,8 +82,8 @@ test('outbound addresses and headers include only explicit public inputs', async
     await invoke('/fares', { ...args, ...secret, ch: 'wrong', currency: 'EUR', earliest: '1900-01-01' })
   assert.deepEqual(calls.map(c => c.url), [
     'https://whentofly.io/locations?q=New+York+%26+NJ&ch=internal-test',
-    'https://whentofly.io/search?from=city%3ASIN&to=city%3ASEL&earliest=2027-02-17&latest=2027-02-24&min_days=7&max_days=7&adults=2&currency=SGD&ch=internal-test',
-    'https://whentofly.io/search?from=city%3ASIN&to=city%3ASEL&earliest=2027-02-14&latest=2027-02-27&min_days=6&max_days=8&adults=2&currency=SGD&ch=internal-test'
+    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-26&latest=2027-03-29&min_days=3&max_days=3&adults=2&currency=GBP&ch=internal-test',
+    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-23&latest=2027-04-01&min_days=2&max_days=4&adults=2&currency=GBP&ch=internal-test'
   ])
   for (const { options } of calls) {
     assert.deepEqual(options.headers, { 'User-Agent': 'trek-plugin-flight-prices/' + manifest.version })
@@ -95,39 +95,40 @@ test('outbound addresses and headers include only explicit public inputs', async
 
 test('invalid passengers and forged locations are rejected locally', async t => {
   const { invoke, calls } = await setup(t)
-  for (const change of [{ adults: 0 }, { adults: 10 }, { adults: 1.5 }, { from: 'city:SIN&extra' }, { to: route.from }]) {
+  for (const change of [{ adults: 0 }, { adults: 10 }, { adults: 1.5 }, { from: 'city:LON&extra' }, { to: route.from }]) {
     for (const path of ['/save', '/fares']) assert.match((await invoke(path, { ...query, ...change })).message, /Choose/)
   }
   assert.equal(calls.length, 0)
 })
 
-test('flexible reply can arrive first, then exact options merge without duplicates', async t => {
+test('Easter in Lisbon waits for the exact price before showing savings', async t => {
   const { invoke } = await setup(t)
   const answers = []
   answers[1] = await invoke('/fares', flexible)
-  assert.deepEqual(groups(answers).map(rows => rows.length), [2, 8])
+  assert.deepEqual(groups(answers), [[], []])
   answers[0] = await invoke('/fares', query)
   const [own, near] = groups(answers)
-  assert.deepEqual([own.length, near.length], [10, 8])
-  assert.equal(own[0].amount, 411.5)
-  assert.equal(near[0].amount, 403)
-  assert.equal(savings(near[0], own[0].amount, 'SGD').replace(/\s/g, ' '), 'Save SGD 8.50 per adult')
-  assert.equal(savings(near[1], own[0].amount, 'SGD'), '')
-  assert.equal(savings(near[0], undefined, 'SGD'), '')
-  assert.equal(difference(near[0]), 'Leaves 2 days earlier, same length')
-  assert.equal(difference(near[1]), 'Leaves 1 day later, one day shorter')
-  assert.equal(difference(near[2]), 'Leaves 2 days earlier, one day longer')
-  assert.deepEqual(leg(own[0].back), ['ICN → SIN', 'Wed 24 Feb', '18:10–00:10 (Thu 25 Feb) · Nonstop'])
+  assert.deepEqual([own.length, near.length], [10, 10])
+  assert.equal(own[0].amount, 164)
+  assert.equal(near[0].amount, 89)
+  assert.equal(savings(near[0], own[0].amount, 'GBP'), 'Save £75 per adult')
+  assert.ok(near.every(r => savings(r, own[0].amount, 'GBP')))
+  assert.equal(savings(near[0], undefined, 'GBP'), '')
+  assert.equal(difference(near[0]), 'Leaves 3 days earlier, same length')
+  assert.equal(difference(near[4]), 'Leaves 2 days earlier, one day shorter')
+  assert.equal(difference(near[3]), 'Leaves 3 days earlier, one day longer')
+  assert.deepEqual(leg(own[0].back), ['LIS → LGW', 'Mon 29 Mar', '17:05–19:45 · Nonstop'])
+  assert.deepEqual(leg(near[0].back), ['LIS → STN', 'Fri 26 Mar', '19:25–22:15 · Nonstop'])
 })
 
 test('a near match in an exact reply is flexible even if labelled exact, outside dates and lengths drop', async t => {
   const rows = [exact[0], { ...flex[0], outside_requested_window: false },
-    { ...exact[0], departure_date: '2027-02-13', return_date: '2027-02-20' },
-    { ...exact[0], return_date: '2027-02-26' }, { ...exact[0], return_date: null }]
+    { ...exact[0], departure_date: '2027-03-22', return_date: '2027-03-25' },
+    { ...exact[0], return_date: '2027-03-31' }, { ...exact[0], return_date: null }]
   const { invoke } = await setup(t, { fetch: answer(rows) })
   const [own, near] = groups([await invoke('/fares', query)])
-  assert.deepEqual(own.map(r => r.amount), [411.5])
-  assert.deepEqual(near.map(r => r.amount), [403])
+  assert.deepEqual(own.map(r => r.amount), [164])
+  assert.deepEqual(near.map(r => r.amount), [89])
 })
 
 test('price alone determines order, including missing sellers and equal prices', async t => {
@@ -188,9 +189,9 @@ test('reuse across people, refresh once per ten minutes, expiry at four hours', 
 for (const [name, fetch, pattern] of [
   ['network', () => { throw new Error('secret') }, /not answering/],
   ['invalid answer', () => Response.json({}), /not answering/],
-  ['rate limit', () => new Response('', { status: 429 }), /Too many searches today/],
+  ['rate limit', () => new Response('', { status: 429 }), /Too many searches at once\. Try again in a few minutes\./],
   ['daily allowance', answer([], { hints: [{ live_source: { not_made: [{ reason: 'tag_daily_limit' }] } }] }), /Too many searches today/],
-  ['incomplete lookup', answer([], { refresh_hint: { pending: ['fares'] } }), /still unavailable/]
+  ['incomplete lookup', answer([], { failed_months: ['2027-03'] }), /still unavailable/]
 ]) {
   test(name + ' gives plain guidance and is not cached', async t => {
     let first = true
@@ -210,7 +211,7 @@ for (const [name, fetch, pattern] of [
 test('deadline is twelve seconds for places and fares', async t => {
   const timeout = t.mock.method(AbortSignal, 'timeout')
   const { invoke } = await setup(t)
-  await invoke('/locations', { q: 'Seo' })
+  await invoke('/locations', { q: 'Lis' })
   await invoke('/fares', query)
   assert.deepEqual(timeout.mock.calls.map(c => c.arguments), [[12000], [12000]])
 })
@@ -228,10 +229,138 @@ test('missing times and unknown return stops do not borrow the outbound schedule
   const { invoke } = await setup(t, { fetch: answer([{ ...exact[0], return_transfers: null,
     return_departure_local: null, return_arrival_local: null, return_origin_airport: 'GMP' }]) })
   const [row] = (await invoke('/fares', query)).rows
-  assert.deepEqual(leg(row.back), ['GMP → SIN', 'Wed 24 Feb', 'Stops unknown'])
+  assert.deepEqual(leg(row.back), ['GMP → LGW', 'Mon 29 Mar', 'Stops unknown'])
 })
 
 test('preview data contains only invented booking links', () => {
   for (const row of [...exact, ...flex])
-    assert.match(row.book_url, /^https:\/\/whentofly\.io\/book\/example-(exact2|flex)-\d+$/)
+    assert.match(row.book_url, /^https:\/\/whentofly\.io\/book\/example-(exact|flex)-\d+$/)
+})
+
+test('only savings against the cheapest exact fare qualify, including exact rows in the flexible reply', async t => {
+  const { invoke } = await setup(t)
+  const { rows: [own] } = await invoke('/fares', query)
+  const { rows: [near] } = await invoke('/fares', flexible)
+  const cheaper = { ...own, amount: 99 }
+  const equal = { ...near, amount: 99 }
+  const dearer = { ...near, amount: 100 }
+  const others = { rows: [dearer, equal, near] }
+  assert.deepEqual(groups([{ rows: [own, near] }, { rows: [...others.rows, cheaper] }]), [[cheaper, own], [near]])
+  assert.deepEqual(groups([{ rows: [cheaper], checking: true }, others])[1], [])
+  assert.deepEqual(groups([{ rows: [] }, others])[1], [near, equal, dearer])
+  assert.deepEqual(groups([{ rows: [cheaper] }, { rows: [equal, dearer] }])[1], [])
+  assert.equal(empty(true, 99), 'Nothing cheaper within three days of your dates.')
+})
+
+test('use the supplied airline name even for short names, otherwise label the code', async t => {
+  const { invoke } = await setup(t, { fetch: answer([{ ...exact[0], airline_name: 'easyJet' },
+    { ...exact[1], airline_name: 'KLM' }, exact[2]]) })
+  assert.deepEqual((await invoke('/fares', query)).rows.map(r => r.airline), ['easyJet', 'KLM', 'Airline U2'])
+})
+
+const hint = { refresh_hint: { suggested_delay_seconds: 5 } }
+const source = retry => ({ hints: [{ live_source: { retry } }] })
+const refresh = { ...query, refresh: true }
+
+for (const [name, first, delay] of [
+  ['refresh hint', answer([], hint), 5000],
+  ['delay capped at ten seconds', answer([], { refresh_hint: { suggested_delay_seconds: 45 } }), 10000],
+  ['live lookup', answer([], source('in_seconds')), 5000],
+  ['still loading', () => new Response('', { status: 503, headers: { 'Retry-After': '3' } }), 3000]
+]) {
+  test(name + ' waits once in the page and reuses the same request', async t => {
+    const { invoke, calls } = await setup(t, { fetch: url => calls.length === 1 ? first() : fixture(url) })
+    const displayed = []
+    const waits = []
+    await checkFares(() => invoke('/fares', query), () => true, a => displayed.push(a), {}, ms => {
+      assert.equal(calls.length, 1)
+      assert.equal(displayed[0].checking, true)
+      assert.equal(displayed[0].message, undefined)
+      waits.push(ms)
+    })
+    assert.deepEqual(waits, [delay])
+    assert.equal(calls.length, 2)
+    assert.equal(calls[0].url, calls[1].url)
+    assert.equal(displayed[1].rows[0].amount, 164)
+    assert.equal(displayed[1].checking, false)
+    assert.equal(displayed[1].message, undefined)
+  })
+}
+
+for (const reason of ['later', 'not_today']) {
+  test(reason + ' prevents automatic retries even with a refresh hint', async t => {
+    const { invoke, calls } = await setup(t, { fetch: answer([], { ...hint, ...source(reason) }) })
+    let state
+    await checkFares(() => invoke('/fares', query), () => true, a => { state = a }, {}, assert.fail)
+    assert.equal(calls.length, 1)
+    assert.match(state.message, reason === 'later' ? /later/ : /Too many searches today/)
+  })
+}
+
+test('both groups retry once and preserve partial fares when the repeat still has no answer', async t => {
+  const { invoke, calls } = await setup(t, { fetch: url => {
+    const rows = url.includes('min_days=3') ? exact : flex
+    return answer(calls.length <= 2 ? rows.slice(0, 1) : [], hint)()
+  } })
+  const shown = [[], []]
+  await Promise.all([query, flexible].map((input, i) =>
+    checkFares(() => invoke('/fares', input), () => true, a => shown[i].push(a), {}, () => {})))
+  assert.equal(calls.length, 4)
+  for (const [first, last] of shown) {
+    assert.equal(first.checking, true)
+    assert.equal(first.rows.length, 1)
+    assert.equal(last.message, 'Some fares did not arrive. Press Check again.')
+    assert.deepEqual(last.rows, first.rows)
+  }
+})
+
+test('the ten minutes start after a complete refresh, never a partial response or error', async t => {
+  let time = Date.parse('2026-12-22')
+  const { invoke, calls } = await setup(t, { now: () => time, fetch: url => {
+    time += 4000
+    if (calls.length === 2) return answer([exact[1]], hint)()
+    if (calls.length === 3) throw new Error()
+    return fixture(url)
+  } })
+  const prior = await invoke('/fares', query)
+  const states = []
+  await checkFares(() => invoke('/fares', refresh), () => true, a => states.push(a), prior, () => {})
+  assert.deepEqual(states[0].rows, prior.rows)
+  assert.deepEqual(states[1].rows, prior.rows)
+  assert.match(states[1].message, /not answering/)
+  assert.equal((await invoke('/fares', refresh)).message, undefined)
+  assert.equal(calls.length, 4)
+  time += 599999
+  const blocked = await invoke('/fares', refresh)
+  assert.match(blocked.message, /ten minutes/)
+  assert.deepEqual(blocked.rows, prior.rows)
+  time++
+  await invoke('/fares', refresh)
+  assert.equal(calls.length, 5)
+})
+
+test('changing the search during the delay cancels the old retry', async t => {
+  const { invoke, calls } = await setup(t, { fetch: answer([], hint) })
+  let active = true
+  await checkFares(() => invoke('/fares', query), () => active, () => {}, {}, () => { active = false })
+  assert.equal(calls.length, 1)
+})
+
+test('a repeat that still lacks fares asks for a manual check, even without a new timer', async t => {
+  const { invoke, calls } = await setup(t, { fetch: () =>
+    calls.length === 1 ? answer([exact[0]], hint)() : answer([], source('later'))() })
+  let result
+  await checkFares(() => invoke('/fares', refresh), () => true, a => { result = a }, {}, () => {})
+  assert.equal(result.message, 'Some fares did not arrive. Press Check again.')
+  assert.equal(result.rows[0].amount, 164)
+  await invoke('/fares', refresh)
+  assert.equal(calls.length, 3)
+})
+
+test('an already visible saving remains while the exact comparison refreshes', async t => {
+  const { invoke } = await setup(t)
+  const own = await invoke('/fares', query)
+  const near = await invoke('/fares', flexible)
+  const old = groups([own, near])[1]
+  assert.deepEqual(groups([{ ...own, checking: true }, { rows: [] }], old)[1], old)
 })

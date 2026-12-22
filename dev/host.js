@@ -7,8 +7,8 @@ const manifest = require('../trek-plugin.json')
 const flights = require('../server/flights')
 const places = require('./places.json').results
 
-const sample = { title: 'A week in Seoul', start_date: '2027-02-17', end_date: '2027-02-24', currency: 'SGD' }
-const route = { tripId: '7', from: 'city:SIN', to: 'city:SEL', adults: 2 }
+const sample = { title: 'Easter in Lisbon', start_date: '2027-03-26', end_date: '2027-03-29', currency: 'GBP' }
+const route = { tripId: '7', from: 'city:LON', to: 'city:LIS', adults: 2 }
 const read = name => readFileSync(join(__dirname, name + '.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
 const exact = read('exact')
 const flex = read('flex')
@@ -20,11 +20,11 @@ function fixture(url) {
     return Response.json({ results: places.filter(p => p.label.toLowerCase().includes(q)) })
   }
   if (pathname !== '/search') throw new Error('Unexpected path')
-  return Response.json({ results: params.get('min_days') === '7' ? exact : flex })
+  return Response.json({ results: params.get('min_days') === '3' ? exact : flex })
 }
 
 async function host({ trip = sample, engine = 'sqlite', fetch = fixture, permissions = manifest.permissions,
-  now = () => Date.parse('2026-12-22T11:42:42Z') } = {}) {
+  now = () => Date.parse('2026-12-22T12:01:55Z') } = {}) {
   const calls = [], events = [], statements = []
   const sqlite = new DatabaseSync(':memory:')
   function check(permission) {

@@ -26,26 +26,52 @@ function leg([day, from, to, depart, arrive, stops]) {
   return [`${from || '?'} → ${to || '?'}`, dateLabel(day), clock + count]
 }
 
-function groups(answers) {
+function uniqueRows(rows) {
   const fares = new Map()
-  for (const { rows } of answers.filter(Boolean)) {
-    for (const row of rows || []) {
-      const { link, ...details } = row
-      const key = JSON.stringify(details)
-      if (!fares.has(key) || (!fares.get(key).link && link)) fares.set(key, row)
-    }
+  for (const row of rows) {
+    const { link, ...details } = row
+    const key = JSON.stringify(details)
+    if (!fares.has(key) || (!fares.get(key).link && link)) fares.set(key, row)
   }
-  const sorted = [...fares.values()].sort((a, b) => a.amount - b.amount)
-  return [sorted.filter(r => !r.shift && !r.length), sorted.filter(r => r.shift || r.length)]
+  return [...fares.values()].sort((a, b) => a.amount - b.amount)
+}
+
+function groups(answers, previousNear = []) {
+  const sorted = uniqueRows(answers.flatMap(a => a?.rows || []))
+  const own = sorted.filter(r => !r.shift && !r.length)
+  const best = own[0]?.amount ?? Infinity
+  const near = !answers[0] || answers[0].checking ? previousNear : sorted.filter(r => r.shift || r.length)
+  return [own, near.filter(r => r.amount < best)]
+}
+
+async function checkFares(read, current, show, prior = {}, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  let rows = prior.rows || []
+  let checked = prior.checked
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const answer = await read()
+    if (!current()) return
+    const incomplete = answer.retryAfter != null
+    const checking = incomplete && attempt === 0
+    if (!incomplete && !answer.message) rows = answer.rows
+    else if (answer.rows?.length) rows = uniqueRows([...answer.rows, ...rows])
+    if (answer.checked && (answer.rows?.length || !rows.length)) checked = answer.checked
+    const message = attempt && (incomplete || answer.partial) ? 'Some fares did not arrive. Press Check again.' : answer.message
+    show({ rows, checked, checking, message })
+    if (!checking) return
+    const seconds = Number.isFinite(answer.retryAfter) ? answer.retryAfter : 5
+    await wait(Math.min(10, Math.max(0, seconds)) * 1000)
+    if (!current()) return
+  }
 }
 
 function savings(row, best, currency) {
   return row.amount < best ? 'Save ' + amount(best - row.amount, currency) + ' per adult' : ''
 }
 
-function empty(flexible) {
+function empty(flexible, best) {
+  if (flexible && best != null) return 'Nothing cheaper within three days of your dates.'
   return flexible ? 'No other flights found within three days. Try another airport.' :
     'No flights found on your dates. Try another airport or change your trip dates.'
 }
 
-if (typeof module !== 'undefined') module.exports = { groups, leg, difference, savings, amount, empty }
+if (typeof module !== 'undefined') module.exports = { checkFares, groups, leg, difference, savings, amount, empty }

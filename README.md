@@ -8,7 +8,10 @@ with everyone on the trip.
 
 **Your dates** shows round trips leaving on the first day and flying back on
 the last. **If you can move a little** compares dates up to three days either
-side, with at most one day more or less away. Times are local to each airport.
+side, with at most one day more or less away. It waits for the first check
+and shows only flights cheaper than the lowest fare on your dates.
+If there’s no fare on your dates, it shows all nearby options.
+Times are local to each airport.
 Prices are per adult for both flights, in the trip currency. The cheapest comes
 first in each list.
 
@@ -19,12 +22,14 @@ the order of results.
 
 ## Screenshots
 
-![Singapore to Seoul for two adults](docs/screenshot.png)
+![London to Lisbon for two adults over Easter](docs/screenshot.png)
 
 [Dark mode](docs/dark.png) · [Phone](docs/phone.png) ·
 [First visit](docs/first-visit.png) · [No matches](docs/empty.png)
 
-These previews use a local stand-in for TREK’s design kit and sample fares.
+In this sample, 26–29 March 2027 cost £164 per adult. Leaving three days
+earlier cost £89, saving £75 each. The cheaper option leaves from Luton and
+returns to Stansted. These previews use a local stand-in for TREK’s design kit.
 
 ## Permissions
 
@@ -45,5 +50,8 @@ An administrator enables Flights in TREK and grants the permissions above.
 No key or whentofly account is needed. Open a trip with future dates, pick
 both places from the suggestions and press **Find flights**.
 
-The server reuses matching results for up to four hours. **Check again**
-requests fresh results up to once every ten minutes for the same search.
+If fares are still loading, the page keeps the available flights visible.
+When whentofly asks for a short wait, the page waits up to ten seconds
+and checks that group once more. You can press **Check again** immediately
+after a failed or incomplete check. A successful refresh starts a ten-minute
+wait for that search. The server reuses complete results for up to four hours.

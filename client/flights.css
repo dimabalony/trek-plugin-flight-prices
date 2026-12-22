@@ -13,7 +13,9 @@ main .trek-label { display:block; margin-bottom:6px }
 main input.trek-input,main select.trek-select { box-sizing:border-box; font-size:16px; width:100%; min-height:44px }
 main .trek-btn { min-height:44px; justify-content:center }
 main :focus-visible { outline:3px solid var(--accent); outline-offset:2px }
-[role=listbox] { position:absolute; top:100%; left:0; right:0; z-index:2; background:var(--bg-card); border:1px solid var(--accent); border-radius:10px; overflow:auto; max-height:220px }
+[role=listbox] { position:absolute; top:100%; left:0; right:0; z-index:2; border-radius:10px; overflow:auto; max-height:220px;
+  background:var(--m-card, var(--bg-card)); border:1px solid var(--m-cbr, var(--border-primary));
+  color:var(--m-ink, var(--text-primary)); box-shadow:none }
 [role=option] { padding:12px; cursor:pointer; min-height:44px; box-sizing:border-box }
 [role=option]:hover,[aria-selected=true] { background:var(--accent-subtle) }
 article.trek-card { display:grid; align-items:center; grid-template-columns:1.15fr 1.15fr .78fr 1.43fr; gap:10px; padding:12px 20px; margin-top:8px }
@@ -22,7 +24,7 @@ article small { display:block; font-size:13px; margin-top:4px }
 .offer,.check { justify-content:space-between }
 .offer { text-align:right; font-variant-numeric:tabular-nums; justify-content:flex-end; gap:18px }
 .offer strong { font-size:20px; letter-spacing:-.03em }
-.difference { grid-column:1/-1; flex-wrap:wrap; gap:8px; font-weight:600; color:var(--text-secondary) }
+.difference { grid-column:1/-1; flex-wrap:wrap; gap:8px; font-weight:600; color:var(--m-muted, var(--text-secondary)); box-shadow:none }
 .more { margin:3px auto 0; display:block }
 .check { margin:8px 0 0; flex-wrap:wrap }
 footer { margin-top:14px; font-size:13px; line-height:1.6 }

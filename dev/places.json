@@ -1,20 +1,20 @@
 {
   "results": [
     {
-      "value": "city:SIN",
+      "value": "city:LON",
       "kind": "city",
-      "code": "SIN",
-      "label": "Singapore (all airports) — SIN, SG",
-      "name": "Singapore",
-      "country": "SG"
+      "code": "LON",
+      "label": "London (all airports) — LON, GB",
+      "name": "London",
+      "country": "GB"
     },
     {
-      "value": "city:SEL",
+      "value": "city:LIS",
       "kind": "city",
-      "code": "SEL",
-      "label": "Seoul (all airports) — SEL, KR",
-      "name": "Seoul",
-      "country": "KR"
+      "code": "LIS",
+      "label": "Lisbon (all airports) — LIS, PT",
+      "name": "Lisbon",
+      "country": "PT"
     }
   ]
 }

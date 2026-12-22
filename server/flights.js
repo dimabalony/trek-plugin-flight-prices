@@ -48,7 +48,7 @@ function fare(row, { start, end, currency, from, to }, today) {
   const destination = row.destination_airport || row.destination || to.slice(-3)
   return {
     amount: price.amount, shift, length: home - shift,
-    airline: row.airline || 'Airline unknown',
+    airline: row.airline_name?.trim() || (row.airline ? 'Airline ' + row.airline : 'Airline unknown'),
     seller: row.action_provenance?.seller || row.gate || row.price_provenance?.seller || 'Seller unknown',
     link: booking(row.book_url),
     out: [out, origin, destination, row.outbound_departure_local, row.outbound_arrival_local, row.transfers],
@@ -66,12 +66,15 @@ function interpret(data, dates, today) {
   const hints = metadata?.hints || []
   const limited = hints.some(h => h.live_source?.retry === 'not_today' ||
     h.live_source?.not_made?.some(r => r.reason?.endsWith('_daily_limit')))
-  const pending = metadata?.refresh_hint?.pending?.length || metadata?.failed_months?.length ||
+  if (limited) return { rows, message: rows.length ? 'The daily limit was reached. Some fares may be missing.' : limit }
+  const live = hints.map(h => h.live_source).filter(Boolean)
+  const soon = live.find(source => source.retry === 'in_seconds')
+  if ((metadata?.refresh_hint || soon) && !live.some(source => source.retry === 'later'))
+    return { rows, retryAfter: metadata?.refresh_hint?.suggested_delay_seconds ?? soon?.retry_after_seconds ?? 5 }
+  const pending = metadata?.failed_months?.length ||
     hints.some(h => h.suggested?.retry || h.live_source || h.fare_source)
-  let message
-  if (limited) message = rows.length ? 'The daily limit was reached. Some fares may be missing.' : limit
-  else if (pending) message = 'Some fares are still unavailable. Check again later.'
-  return { rows, message }
+  if (pending) return { rows, partial: true, message: 'Some fares are still unavailable. Check again later.' }
+  return { rows }
 }
 
 function reply(body, status = 200) {
@@ -97,17 +100,22 @@ module.exports = function flights({ channel, fetch, now = Date.now }) {
     return postgres ? statement.replace(/\?/g, () => '$' + ++i) : statement
   }
 
-  async function request(url, dates) {
+  async function request(url, dates, refresh) {
     try {
       const response = await fetch(url, {
         headers: { 'User-Agent': 'trek-plugin-flight-prices/1.0.0' },
         redirect: 'error', signal: AbortSignal.timeout(12000)
       })
-      if (response.status === 429) return { message: limit }
+      if (response.status === 429) return { message: 'Too many searches at once. Try again in a few minutes.' }
+      if (response.status === 503 && dates) {
+        const seconds = Number(response.headers?.get('Retry-After') ?? 5)
+        return { retryAfter: Number.isFinite(seconds) ? seconds : 5 }
+      }
       if (!response.ok) throw new Error()
       const answer = interpret(await response.json(), dates, iso(now()))
       answer.checked = now()
-      if (!answer.message) {
+      if (!answer.message && answer.retryAfter == null) {
+        if (refresh) refreshes.set(url, answer.checked + 600000)
         if (cache.size >= 512) cache.delete(cache.keys().next().value)
         cache.set(url, answer)
       }
@@ -127,8 +135,7 @@ module.exports = function flights({ channel, fetch, now = Date.now }) {
     if (refresh && refreshes.has(url))
       return { ...cached, message: 'Please wait ten minutes between checks.' }
     if (!refresh && cached) return cached
-    if (refresh) refreshes.set(url, time + 600000)
-    const promise = request(url, dates).finally(() => pending.delete(url))
+    const promise = request(url, dates, refresh).finally(() => pending.delete(url))
     pending.set(url, promise)
     return promise
   }

@@ -7,6 +7,7 @@ const refresh = byId('refresh')
 const adults = byId('adults')
 for (let n = 1; n <= 9; n++) adults.add(new Option(n, n))
 let tripId, person, revision = 0
+let lastSearch
 
 function element(tag, text, classes = '') {
   const node = document.createElement(tag)
@@ -18,7 +19,13 @@ function element(tag, text, classes = '') {
 async function call(path, data) {
   try { return await trek.invoke('/' + path, { method: 'POST', body: { tripId, ...data } }) }
   catch (error) {
-    return { message: error.code === 403 ? 'You cannot view this trip.' : 'Flights could not load. Please try again.' }
+    if ([401, 403].includes(Number(error.code))) {
+      revision++
+      lastSearch = null
+      form.hidden = byId('results').hidden = true
+      statusLine.textContent = 'You cannot view this trip.'
+    }
+    return { message: 'Flights could not load. Please try again.' }
   }
 }
 
@@ -106,7 +113,7 @@ function card(row, best, currency) {
     if (saving) change.prepend(element('span', saving, 'trek-chip trek-chip--success'))
     item.append(change)
   }
-  const carrier = block(row.airline.length <= 3 ? 'Airline ' + row.airline : row.airline, 'Via ' + row.seller)
+  const carrier = block(row.airline, 'Via ' + row.seller)
   carrier.className = 'carrier'
   const offer = element('div', '', 'offer')
   const price = amount(row.amount, currency)
@@ -121,19 +128,21 @@ function card(row, best, currency) {
   return item
 }
 
-function render(answers, expanded, currency) {
-  const sections = groups(answers)
+function render(state) {
+  const { answers, expanded, currency, previousNear } = state
+  const sections = groups(answers, previousNear)
   const best = sections[0][0]?.amount
   const announcements = []
   sections.forEach((rows, i) => {
     const area = byId(i ? 'flex' : 'exact')
-    const notice = answers[i]?.message
+    const checking = answers[i].checking || answers[0].checking
+    const notice = checking ? 'Checking fares…' : answers[i].message
     const active = area.contains(document.activeElement) ? document.activeElement : null
     const label = active?.getAttribute('aria-label')
     area.replaceChildren()
     announcements.push(area.previousElementSibling.textContent)
-    if (!answers[i] || notice || !rows.length) {
-      const message = !answers[i] ? 'Checking fares…' : notice || empty(i)
+    if (notice || !rows.length) {
+      const message = notice || empty(i, best)
       area.append(element('p', message, 'trek-muted'))
       announcements.push(message)
     }
@@ -146,7 +155,7 @@ function render(answers, expanded, currency) {
       more.setAttribute('aria-expanded', String(!!expanded[i]))
       more.onclick = () => {
         expanded[i] = !expanded[i]
-        render(answers, expanded, currency)
+        render(state)
         area.querySelector(expanded[i] ? 'article:nth-of-type(3) button' : '.more').focus()
       }
       area.append(more)
@@ -161,7 +170,7 @@ function render(answers, expanded, currency) {
   const stamps = answers.map(a => a?.checked && new Date(a.checked).toLocaleString('en-GB',
     { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))
   byId('checked').textContent = stamps.filter(Boolean).length ? 'Checked ' + [...new Set(stamps.filter(Boolean))].join(' and ') : ''
-  refresh.disabled = !answers[0] || !answers[1]
+  refresh.disabled = answers.some(a => a.checking)
 }
 
 function showDates({ start, end, currency }) {
@@ -171,22 +180,30 @@ function showDates({ start, end, currency }) {
 async function search(again, save, initial) {
   const version = ++revision
   const params = { from: byId('from').dataset.place, to: byId('to').dataset.place, adults: Number(adults.value) }
-  byId('results').hidden = true
+  refresh.disabled = true
   statusLine.textContent = 'Checking your trip…'
   const settings = initial || await call(save ? 'save' : 'settings', params)
   if (version !== revision) return
   statusLine.textContent = settings.message || ''
-  if (settings.message) return
+  if (settings.message) {
+    refresh.disabled = false
+    return
+  }
   showDates(settings)
-  const answers = [], expanded = []
+  const key = JSON.stringify([tripId, person, settings.start, settings.end, settings.currency, params])
+  const prior = lastSearch?.key === key ? lastSearch : null
+  const answers = [0, 1].map(i => ({ ...prior?.answers[i], checking: true }))
+  const state = { answers, key, currency: settings.currency, expanded: prior?.expanded || [],
+    previousNear: prior ? groups(prior.answers)[1] : [] }
+  lastSearch = state
   byId('results').hidden = false
-  render(answers, expanded, settings.currency)
+  render(state)
   for (const i of [0, 1]) {
-    call('fares', { ...params, flexible: !!i, refresh: again }).then(answer => {
-      if (version !== revision) return
+    const read = () => call('fares', { ...params, flexible: !!i, refresh: again })
+    checkFares(read, () => version === revision, answer => {
       answers[i] = answer
-      render(answers, expanded, settings.currency)
-    })
+      render(state)
+    }, answers[i])
   }
 }
 
@@ -201,6 +218,7 @@ trek.onContext(async ctx => {
   if (tripId === ctx.tripId && person === ctx.userId && tripId) return
   tripId = ctx.tripId
   person = ctx.userId
+  lastSearch = null
   const version = ++revision
   byId('dates').textContent = ''
   form.hidden = byId('results').hidden = true

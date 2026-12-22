@@ -7,14 +7,19 @@ const { join } = require('node:path')
 const { host, fixture, route } = require('./host')
 
 async function demo(mode) {
+  let cold = mode === 'cold'
   const server = await host({ fetch(url) {
     const { pathname, searchParams } = new URL(url)
     if (pathname === '/search' && (mode === 'empty' || searchParams.get('from') !== route.from ||
         searchParams.get('to') !== route.to)) return Response.json({ results: [] })
+    if (cold && pathname === '/search' && searchParams.get('min_days') === '3') {
+      cold = false
+      return Response.json({ results: [], metadata: { refresh_hint: { suggested_delay_seconds: 5 } } })
+    }
     return fixture(url)
   } })
   if (mode !== 'first') {
-    for (const q of ['Singapore', 'Seoul']) await server.invoke('/locations', { q })
+    for (const q of ['London', 'Lisbon']) await server.invoke('/locations', { q })
     await server.invoke('/save', route)
   }
   return server
@@ -41,7 +46,7 @@ const demos = new Map()
 const app = http.createServer(async (req, res) => {
   try {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
-    const mode = searchParams.has('first') ? 'first' : searchParams.has('empty') ? 'empty' : 'sample'
+    const mode = ['first', 'empty', 'cold'].find(key => searchParams.has(key)) || 'sample'
     if (pathname.startsWith('/api/') && req.method === 'POST') {
       if (!demos.has(mode)) demos.set(mode, demo(mode))
       const instance = await demos.get(mode)
