@@ -1,0 +1,9 @@
+{
+  "name": "trek-plugin-flight-prices",
+  "private": true,
+  "version": "1.0.0",
+  "author": "whentofly",
+  "homepage": "https://whentofly.io",
+  "license": "MIT",
+  "devDependencies": { "trek-plugin-sdk": "*" }
+}

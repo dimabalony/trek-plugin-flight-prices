@@ -1,0 +1,45 @@
+[hidden] { display:none !important }
+main { max-width:1080px; margin:0 auto; padding:clamp(14px,2vw,22px); overflow-wrap:anywhere }
+header,.check,.offer,.difference { display:flex; align-items:center; gap:12px }
+main h1,main h2 { margin:0; line-height:1.3; letter-spacing:-.02em }
+main h1 { font-size:23px }
+main h2 { font-size:18px; margin:17px 0 8px }
+#dates { margin-top:3px }
+#status:empty { display:none }
+#summary { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+form.trek-glass { margin-top:20px; display:grid; grid-template-columns:1fr 1fr 96px auto; gap:14px; align-items:end; padding:18px }
+form > div { position:relative; min-width:0 }
+main .trek-label { display:block; margin-bottom:6px }
+main input.trek-input,main select.trek-select { box-sizing:border-box; font-size:16px; width:100%; min-height:44px }
+main .trek-btn { min-height:44px; justify-content:center }
+main :focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+[role=listbox] { position:absolute; top:100%; left:0; right:0; z-index:2; background:var(--bg-card); border:1px solid var(--accent); border-radius:10px; overflow:auto; max-height:220px }
+[role=option] { padding:12px; cursor:pointer; min-height:44px; box-sizing:border-box }
+[role=option]:hover,[aria-selected=true] { background:var(--accent-subtle) }
+article.trek-card { display:grid; align-items:center; grid-template-columns:1.15fr 1.15fr .78fr 1.43fr; gap:10px; padding:12px 20px; margin-top:8px }
+article strong { display:block; font-size:16px }
+article small { display:block; font-size:13px; margin-top:4px }
+.offer,.check { justify-content:space-between }
+.offer { text-align:right; font-variant-numeric:tabular-nums; justify-content:flex-end; gap:18px }
+.offer strong { font-size:20px; letter-spacing:-.03em }
+.difference { grid-column:1/-1; flex-wrap:wrap; gap:8px; font-weight:600; color:var(--text-secondary) }
+.more { margin:3px auto 0; display:block }
+.check { margin:8px 0 0; flex-wrap:wrap }
+footer { margin-top:14px; font-size:13px; line-height:1.6 }
+@media (min-width:951px) {
+  article > div:not(.offer,.carrier) > strong,article > div:not(.offer,.carrier) > small:first-of-type { display:inline; margin-right:10px }
+}
+@media (max-width:950px) {
+  article.trek-card { grid-template-columns:1fr 1fr }
+  .offer { justify-content:space-between; text-align:left }
+}
+@media (max-width:680px) {
+  form.trek-glass { grid-template-columns:1fr 1.6fr; padding:14px }
+  form > div:nth-child(-n+2),.offer,.carrier { grid-column:1/-1 }
+  article.trek-card { padding:15px; align-items:start }
+  article strong { font-size:15px }
+  .carrier strong,.carrier small { display:inline; margin-right:6px; font-size:14px }
+  .difference { font-size:13px }
+  .offer .trek-btn { min-width:40% }
+  .check .trek-btn { width:100% }
+}

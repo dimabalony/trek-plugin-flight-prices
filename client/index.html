@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flights</title>
+  <!-- trek:ui -->
+  <link rel="stylesheet" href="./flights.css">
+</head>
+<body>
+<main>
+  <header>
+    <svg aria-hidden="true" viewBox="0 0 40 40" width="42" height="42">
+      <rect width="40" height="40" rx="13" fill="var(--accent-subtle)"/>
+      <path fill="var(--accent)" d="M8 22l2-2 6 1 5-5-10-5 2-2 13 3 4-4q4-2 2 2l-4 5 3 13-2 2-5-10-5 5 1 6-2 2-4-7z"/>
+    </svg>
+    <div><h1>Round-trip flights</h1><div class="trek-muted" id="dates"></div></div>
+  </header>
+  <p id="status" role="status">Loading your trip…</p>
+  <span id="summary" role="status"></span>
+  <form class="trek-glass" hidden>
+    <div><label class="trek-label" for="from">From</label>
+      <input class="trek-input" id="from" placeholder="City or airport" autocomplete="off" maxlength="80" required>
+      <div id="origins" role="listbox" aria-label="Departure suggestions" hidden></div>
+    </div>
+    <div><label class="trek-label" for="to">To</label>
+      <input class="trek-input" id="to" placeholder="City or airport" autocomplete="off" maxlength="80" required>
+      <div id="destinations" role="listbox" aria-label="Destination suggestions" hidden></div>
+    </div>
+    <div><label class="trek-label" for="adults">Adults</label>
+      <select class="trek-select" id="adults" data-trek-native></select>
+    </div>
+    <button class="trek-btn trek-btn--primary">Find flights</button>
+  </form>
+  <div id="results" hidden>
+    <section aria-labelledby="own"><h2 id="own">Your dates</h2><div id="exact"></div></section>
+    <section aria-labelledby="near"><h2 id="near">If you can move a little</h2><div id="flex"></div></section>
+    <div class="check"><span id="checked" role="status" class="trek-muted"></span>
+      <button id="refresh" class="trek-btn trek-btn--secondary">Check again</button></div>
+  </div>
+  <footer class="trek-muted">
+    Prices can change before booking. Booking links may earn whentofly a commission.
+    This never changes your price or the order of flights.
+  </footer>
+</main>
+<script src="./view.js"></script>
+<script src="./page.js"></script>
+</body>
+</html>

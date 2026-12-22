@@ -1,0 +1,16 @@
+{
+  "id": "flight-prices",
+  "name": "Flights",
+  "type": "trip-page",
+  "icon": "Plane",
+  "description": "Compare round-trip fares for your trip dates and nearby days.",
+  "author": "whentofly",
+  "homepage": "https://whentofly.io",
+  "tags": ["flights", "prices", "travel"],
+  "license": "MIT",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "trek": ">=4.0.0 <6.0.0",
+  "permissions": ["db:read:trips", "db:own", "http:outbound:whentofly.io", "hook:user-data"],
+  "egress": ["whentofly.io"]
+}

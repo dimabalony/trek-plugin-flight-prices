@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "value": "city:SIN",
+      "kind": "city",
+      "code": "SIN",
+      "label": "Singapore (all airports) — SIN, SG",
+      "name": "Singapore",
+      "country": "SG"
+    },
+    {
+      "value": "city:SEL",
+      "kind": "city",
+      "code": "SEL",
+      "label": "Seoul (all airports) — SEL, KR",
+      "name": "Seoul",
+      "country": "KR"
+    }
+  ]
+}

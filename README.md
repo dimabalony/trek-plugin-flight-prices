@@ -1,0 +1,49 @@
+# Flights for TREK
+
+## What it does
+
+Open **Flights** in a trip. Choose a departure city or airport and a destination.
+TREK remembers your home airport and adult count for you. The destination is shared
+with everyone on the trip.
+
+**Your dates** shows round trips leaving on the first day and flying back on
+the last. **If you can move a little** compares dates up to three days either
+side, with at most one day more or less away. Times are local to each airport.
+Prices are per adult for both flights, in the trip currency. The cheapest comes
+first in each list.
+
+**Book** opens the seller through whentofly.io. You may need to choose the
+flight on the seller’s results page. Check the final price before booking.
+The seller may pay whentofly a commission. This never changes your price or
+the order of results.
+
+## Screenshots
+
+![Singapore to Seoul for two adults](docs/screenshot.png)
+
+[Dark mode](docs/dark.png) · [Phone](docs/phone.png) ·
+[First visit](docs/first-visit.png) · [No matches](docs/empty.png)
+
+These previews use a local stand-in for TREK’s design kit and sample fares.
+
+## Permissions
+
+- `db:read:trips` checks your access and reads the trip dates and currency.
+- `db:own` saves your home airport, adult count and the trip’s destination on your server.
+- `http:outbound:whentofly.io` lets your server ask for place suggestions and fares.
+- `hook:user-data` lets TREK export or erase your personal settings.
+
+Your server sends whentofly.io the text you type into the two place fields.
+A fare search sends the selected places, dates, trip length, number of adults
+and currency. Both requests carry a shared TREK tag and the add-on version.
+Like any website, whentofly.io sees the address of the server making the request.
+Names, trip titles, notes, saved trip places and IDs stay on your server.
+
+## Setup
+
+An administrator enables Flights in TREK and grants the permissions above.
+No key or whentofly account is needed. Open a trip with future dates, pick
+both places from the suggestions and press **Find flights**.
+
+The server reuses matching results for up to four hours. **Check again**
+requests fresh results up to once every ten minutes for the same search.
