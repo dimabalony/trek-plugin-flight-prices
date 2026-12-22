@@ -24,7 +24,7 @@ function fixture(url) {
 }
 
 async function host({ trip = sample, engine = 'sqlite', fetch = fixture, permissions = manifest.permissions,
-  now = () => Date.parse('2026-12-22T12:01:55Z') } = {}) {
+  now = () => Date.parse('2026-12-22T13:44:10Z') } = {}) {
   const calls = [], events = [], statements = []
   const sqlite = new DatabaseSync(':memory:')
   function check(permission) {

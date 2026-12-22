@@ -3,7 +3,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { host, sample, route, exact, flex, fixture } = require('../dev/host')
-const { checkFares, groups, difference, leg, savings, empty } = require('../client/view')
+const { checkFares, groups, difference, leg, savings, empty, fareAction } = require('../client/view')
 const manifest = require('../trek-plugin.json')
 const query = { ...route, flexible: false }
 const flexible = { ...query, flexible: true }
@@ -109,9 +109,9 @@ test('Easter in Lisbon waits for the exact price before showing savings', async 
   answers[0] = await invoke('/fares', query)
   const [own, near] = groups(answers)
   assert.deepEqual([own.length, near.length], [10, 10])
-  assert.equal(own[0].amount, 164)
-  assert.equal(near[0].amount, 89)
-  assert.equal(savings(near[0], own[0].amount, 'GBP'), 'Save £75 per adult')
+  assert.equal(own[0].amount, 165.5)
+  assert.equal(near[0].amount, 90)
+  assert.equal(savings(near[0], own[0].amount, 'GBP'), 'Save £75.50 per adult')
   assert.ok(near.every(r => savings(r, own[0].amount, 'GBP')))
   assert.equal(savings(near[0], undefined, 'GBP'), '')
   assert.equal(difference(near[0]), 'Leaves 3 days earlier, same length')
@@ -127,12 +127,12 @@ test('a near match in an exact reply is flexible even if labelled exact, outside
     { ...exact[0], return_date: '2027-03-31' }, { ...exact[0], return_date: null }]
   const { invoke } = await setup(t, { fetch: answer(rows) })
   const [own, near] = groups([await invoke('/fares', query)])
-  assert.deepEqual(own.map(r => r.amount), [164])
-  assert.deepEqual(near.map(r => r.amount), [89])
+  assert.deepEqual(own.map(r => r.amount), [165.5])
+  assert.deepEqual(near.map(r => r.amount), [90])
 })
 
 test('price alone determines order, including missing sellers and equal prices', async t => {
-  const rows = [{ ...exact[1], gate: 'Direct' }, { ...exact[0], gate: null },
+  const rows = [{ ...exact[1], gate: 'Direct', action_provenance: null }, { ...exact[0], gate: null, action_provenance: null },
     { ...exact[0], gate: 'Another seller', action_provenance: { monetization_status: 'none' } }]
   const { invoke } = await setup(t, { fetch: answer(rows) })
   assert.deepEqual(groups([await invoke('/fares', query)])[0].map(r => r.seller), ['Seller unknown', 'Another seller', 'Direct'])
@@ -253,10 +253,28 @@ test('only savings against the cheapest exact fare qualify, including exact rows
 })
 
 test('use the supplied airline name even for short names, otherwise label the code', async t => {
-  const { invoke } = await setup(t, { fetch: answer([{ ...exact[0], airline_name: 'easyJet' },
-    { ...exact[1], airline_name: 'KLM' }, exact[2]]) })
+  const { invoke } = await setup(t, { fetch: answer([exact[0],
+    { ...exact[1], airline_name: 'KLM' }, { ...exact[2], airline_name: null }]) })
   assert.deepEqual((await invoke('/fares', query)).rows.map(r => r.airline), ['easyJet', 'KLM', 'Airline U2'])
 })
+
+for (const [description, kinds, verb, preposition] of [
+  ['specific fare', ['kiwi_direct', 'tp_fare_bound', 'serp_direct'], 'Book', 'via'],
+  ['seller search', ['kiwi_search_handoff'], 'Check', 'on'],
+  ['unknown or missing kind', ['future_direct', undefined], 'Check', 'on']
+]) {
+  test(description + ' has matching visible and spoken actions', async t => {
+    const fares = kinds.map(kind => ({ ...exact[0], action_provenance: kind && { kind, seller: 'Kiwi.com' } }))
+    const { invoke } = await setup(t, { fetch: answer(fares) })
+    const { rows } = await invoke('/fares', query)
+    assert.equal(rows.length, kinds.length)
+    for (const row of rows) {
+      const action = fareAction(row, '£165.50')
+      assert.equal(action.text, verb + ' ↗')
+      assert.equal(action.label, verb + ' £165.50 per adult ' + preposition + ' Kiwi.com, Fri 26 Mar to Mon 29 Mar (opens a new tab)')
+    }
+  })
+}
 
 const hint = { refresh_hint: { suggested_delay_seconds: 5 } }
 const source = retry => ({ hints: [{ live_source: { retry } }] })
@@ -281,7 +299,7 @@ for (const [name, first, delay] of [
     assert.deepEqual(waits, [delay])
     assert.equal(calls.length, 2)
     assert.equal(calls[0].url, calls[1].url)
-    assert.equal(displayed[1].rows[0].amount, 164)
+    assert.equal(displayed[1].rows[0].amount, exact[0].price.amount)
     assert.equal(displayed[1].checking, false)
     assert.equal(displayed[1].message, undefined)
   })
@@ -352,7 +370,7 @@ test('a repeat that still lacks fares asks for a manual check, even without a ne
   let result
   await checkFares(() => invoke('/fares', refresh), () => true, a => { result = a }, {}, () => {})
   assert.equal(result.message, 'Some fares did not arrive. Press Check again.')
-  assert.equal(result.rows[0].amount, 164)
+  assert.equal(result.rows[0].amount, exact[0].price.amount)
   await invoke('/fares', refresh)
   assert.equal(calls.length, 3)
 })

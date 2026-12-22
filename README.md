@@ -15,8 +15,9 @@ Times are local to each airport.
 Prices are per adult for both flights, in the trip currency. The cheapest comes
 first in each list.
 
-**Book** opens the seller through whentofly.io. You may need to choose the
-flight on the seller’s results page. Check the final price before booking.
+**Book** opens the specific fare. **Check** opens the seller’s site, where
+you may need to find the flight in a list. Both go through whentofly.io.
+Check the final price before booking.
 The seller may pay whentofly a commission. This never changes your price or
 the order of results.
 
@@ -27,8 +28,8 @@ the order of results.
 [Dark mode](docs/dark.png) · [Phone](docs/phone.png) ·
 [First visit](docs/first-visit.png) · [No matches](docs/empty.png)
 
-In this sample, 26–29 March 2027 cost £164 per adult. Leaving three days
-earlier cost £89, saving £75 each. The cheaper option leaves from Luton and
+In this sample, 26–29 March 2027 cost £165.50 per adult. Leaving three days
+earlier cost £90, saving £75.50 each. The cheaper option leaves from Luton and
 returns to Stansted. These previews use a local stand-in for TREK’s design kit.
 
 ## Permissions

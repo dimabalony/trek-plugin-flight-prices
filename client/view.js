@@ -12,6 +12,13 @@ function amount(value, currency) {
     minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2, maximumFractionDigits: 3 }).format(rounded)
 }
 
+function fareAction(row, price) {
+  const verb = row.opensFare ? 'Book' : 'Check'
+  const seller = (row.opensFare ? 'via ' : 'on ') + row.seller
+  const dates = dateLabel(row.out[0]) + ' to ' + dateLabel(row.back[0])
+  return { text: verb + ' ↗', label: `${verb} ${price} per adult ${seller}, ${dates} (opens a new tab)` }
+}
+
 function difference({ shift, length }) {
   const days = Math.abs(shift)
   const leave = days ? `Leaves ${days} day${days === 1 ? '' : 's'} ${shift < 0 ? 'earlier' : 'later'}` : 'Same departure'
@@ -74,4 +81,4 @@ function empty(flexible, best) {
     'No flights found on your dates. Try another airport or change your trip dates.'
 }
 
-if (typeof module !== 'undefined') module.exports = { checkFares, groups, leg, difference, savings, amount, empty }
+if (typeof module !== 'undefined') module.exports = { checkFares, groups, leg, difference, savings, amount, empty, fareAction }

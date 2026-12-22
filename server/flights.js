@@ -50,6 +50,7 @@ function fare(row, { start, end, currency, from, to }, today) {
     amount: price.amount, shift, length: home - shift,
     airline: row.airline_name?.trim() || (row.airline ? 'Airline ' + row.airline : 'Airline unknown'),
     seller: row.action_provenance?.seller || row.gate || row.price_provenance?.seller || 'Seller unknown',
+    opensFare: ['kiwi_direct', 'tp_fare_bound', 'serp_direct'].includes(row.action_provenance?.kind),
     link: booking(row.book_url),
     out: [out, origin, destination, row.outbound_departure_local, row.outbound_arrival_local, row.transfers],
     back: [back, row.return_origin_airport || destination, row.return_destination_airport || origin,

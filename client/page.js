@@ -117,13 +117,14 @@ function card(row, best, currency) {
   carrier.className = 'carrier'
   const offer = element('div', '', 'offer')
   const price = amount(row.amount, currency)
-  const book = element('button', row.link ? 'Book ↗' : 'Link unavailable', 'trek-btn trek-btn--primary')
-  book.disabled = !row.link
+  const action = fareAction(row, price)
+  const button = element('button', row.link ? action.text : 'Link unavailable', 'trek-btn trek-btn--primary')
+  button.disabled = !row.link
   if (row.link) {
-    book.setAttribute('aria-label', `Book ${price} per adult via ${row.seller}, ${dateLabel(row.out[0])} to ${dateLabel(row.back[0])} (opens a new tab)`)
-    book.onclick = () => trek.openExternal(row.link)
+    button.setAttribute('aria-label', action.label)
+    button.onclick = () => trek.openExternal(row.link)
   }
-  offer.append(block(price, 'Round trip per adult'), book)
+  offer.append(block(price, 'Round trip per adult'), button)
   item.append(block(...leg(row.out)), block(...leg(row.back)), carrier, offer)
   return item
 }
