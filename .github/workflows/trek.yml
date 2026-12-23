@@ -1,0 +1,89 @@
+name: Check inside TREK
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: TREK versions
+        default: '["5.3.0", "4.3.4"]'
+      fares:
+        description: Recorded fares, or live ones from whentofly.io in the first version
+        type: choice
+        options: [recorded, live]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: TREK ${{ matrix.trek }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        trek: ${{ fromJSON(inputs.versions) }}
+    env:
+      TREK_EMAIL: admin@example.com
+      TREK_OUTPUT: trek-check
+      FARES: ${{ inputs.fares == 'live' && strategy.job-index == 0 && 'live' || 'recorded' }}
+      VERSION: ${{ matrix.trek }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run check
+
+      - name: Pack the plugin and the copy for this check
+        run: |
+          npm run pack
+          node dev/trek-package.js "$RUNNER_TEMP/flight-prices" "$FARES"
+          npx --no-install trek-plugin pack "$RUNNER_TEMP/flight-prices" --out "$RUNNER_TEMP/check.zip"
+          unzip -q plugin.zip -d "$RUNNER_TEMP/a"
+          unzip -q "$RUNNER_TEMP/check.zip" -d "$RUNNER_TEMP/b"
+          echo "Differences between the plugin and the copy:"
+          diff -rq "$RUNNER_TEMP/a" "$RUNNER_TEMP/b" | tee differences.txt || true
+          test "$(grep -cv -e 'server/index.js' -e 'recorded.json' differences.txt)" = 0
+
+      - name: Start TREK
+        run: |
+          TREK_PASSWORD="$(openssl rand -hex 12)Aa1!"
+          echo "TREK_PASSWORD=$TREK_PASSWORD" >> "$GITHUB_ENV"
+          docker run -d \
+            --name trek \
+            -p 3000:3000 \
+            -e ENCRYPTION_KEY="$(openssl rand -hex 32)" \
+            -e COOKIE_SECURE=false \
+            -e ADMIN_EMAIL="$TREK_EMAIL" \
+            -e ADMIN_PASSWORD="$TREK_PASSWORD" \
+            -v "$RUNNER_TEMP/data:/app/data" \
+            -v "$RUNNER_TEMP/uploads:/app/uploads" \
+            --restart unless-stopped \
+            "mauriceboe/trek:$VERSION"
+          timeout 120 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 2; done'
+
+      - name: Use the plugin
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          TREK_PLUGIN="$RUNNER_TEMP/check.zip" node dev/trek-check.js
+
+      - name: Read TREK's log
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$TREK_OUTPUT"
+          docker logs trek > "$TREK_OUTPUT/trek.log" 2>&1
+          # What TREK wrote once it was up. Setting up an empty database also logs errors of its own.
+          sed -e 's/\x1b\[[0-9;]*m//g' -e '1,/TREK API started/d' "$TREK_OUTPUT/trek.log" | tee running.log
+          echo "Messages from the plugin:"
+          sudo sqlite3 "$RUNNER_TEMP/data/travel.db" 'select * from plugin_error_log' | tee "$TREK_OUTPUT/plugin.log"
+          if grep -iE '\b(error|fatal|unhandled|exception|denied)\b' running.log "$TREK_OUTPUT/plugin.log"; then exit 1; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: trek-${{ matrix.trek }}
+          path: trek-check
+          retention-days: 14
