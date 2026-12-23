@@ -2,57 +2,73 @@
 
 ## What it does
 
-Open **Flights** in a trip. Choose a departure city or airport and a destination.
-TREK remembers your home airport and adult count for you. The destination is shared
-with everyone on the trip.
+Open **Flights** in a trip, pick where you fly from and to, and see round-trip
+fares for the dates of the trip.
 
-**Your dates** shows round trips leaving on the first day and flying back on
-the last. **If you can move a little** compares dates up to three days either
-side, with at most one day more or less away. It waits for the first check
-and shows only flights cheaper than the lowest fare on your dates.
-If there’s no fare on your dates, it shows all nearby options.
+- **Your dates**: out on the first day, back on the last.
+- **If you can move a little**: cheaper flights up to three days either side, with
+  at most one day more or less away. If your dates have no fare, it shows every
+  nearby option.
+
+Prices are per adult for both flights, in the trip's currency, cheapest first.
 Times are local to each airport.
-Prices are per adult for both flights, in the trip currency. The cheapest comes
-first in each list.
 
-**Book** opens the specific fare. **Check** opens the seller’s site, where
-you may need to find the flight in a list. Both go through whentofly.io.
-Check the final price before booking.
-The seller may pay whentofly a commission. This never changes your price or
-the order of results.
+TREK remembers your departure city and number of adults for you alone. Everyone on
+the trip shares the destination.
 
 ## Screenshots
 
-![London to Lisbon for two adults over Easter](docs/screenshot.png)
+![Flights from London to Lisbon for two adults over Easter](docs/screenshot.png)
 
 [Dark mode](docs/dark.png) · [Phone](docs/phone.png) ·
-[First visit](docs/first-visit.png) · [No matches](docs/empty.png)
+[First visit](docs/first-visit.png)
 
-In this sample, 26–29 March 2027 cost £165.50 per adult. Leaving three days
-earlier cost £90, saving £75.50 each. The cheaper option leaves from Luton and
-returns to Stansted. These previews use a local stand-in for TREK’s design kit.
+Here the trip runs from 26 to 29 March 2027 and the cheapest flights on those dates
+cost £177 per adult. Leaving three days earlier costs £90, which saves £87 each. That
+flight leaves from Luton and comes back to Stansted.
+
+## Who earns what
+
+The plugin is free. **Book** opens the fare at the seller. **Check** opens the
+seller's site, where you may have to find the flight in a list. Both links go
+through whentofly.io, and the seller may pay whentofly a commission. That never
+changes your price or the order of the flights. Check the final price before you
+pay.
+
+## What leaves your server
+
+Your server, not the browser, asks whentofly.io for places and fares. It sends:
+
+- the text typed into the two place fields;
+- for a search, the two places, the dates, the trip length, the number of adults
+  and the currency;
+- a tag that says the request comes from TREK, the same for every server, and the
+  plugin's version.
+
+Like any website, whentofly.io also sees your server's address. Names, trip titles,
+notes, places saved in the trip and IDs stay on your server. A browser visits
+whentofly.io only when someone presses **Book** or **Check**.
 
 ## Permissions
 
-- `db:read:trips` checks your access and reads the trip dates and currency.
-- `db:own` saves your home airport, adult count and the trip’s destination on your server.
-- `http:outbound:whentofly.io` lets your server ask for place suggestions and fares.
-- `hook:user-data` lets TREK export or erase your personal settings.
-
-Your server sends whentofly.io the text you type into the two place fields.
-A fare search sends the selected places, dates, trip length, number of adults
-and currency. Both requests carry a shared TREK tag and the add-on version.
-Like any website, whentofly.io sees the address of the server making the request.
-Names, trip titles, notes, saved trip places and IDs stay on your server.
+- `db:read:trips` checks that you may see the trip and reads its dates and currency.
+- `db:own` keeps your departure city, number of adults and the trip's destination.
+- `http:outbound:whentofly.io` lets your server ask for places and fares. It can
+  reach no other site.
+- `hook:user-data` lets TREK export or erase your saved departure city and number of
+  adults.
 
 ## Setup
 
-An administrator enables Flights in TREK and grants the permissions above.
-No key or whentofly account is needed. Open a trip with future dates, pick
-both places from the suggestions and press **Find flights**.
+Install Flights in **Admin → Plugins** and turn it on. It needs no key and no
+account. Then open a trip with future dates, pick both places from the suggestions
+and press **Find flights**.
 
-If fares are still loading, the page keeps the available flights visible.
-When whentofly asks for a short wait, the page waits up to ten seconds
-and checks that group once more. You can press **Check again** immediately
-after a failed or incomplete check. A successful refresh starts a ten-minute
-wait for that search. The server reuses complete results for up to four hours.
+Some fares take a few seconds. The page keeps what it has, waits up to ten seconds
+and asks once more. After that, press **Check again**. Your server keeps complete
+answers for up to four hours. A refreshed search can be refreshed again after ten
+minutes.
+
+Checked inside TREK 5.3.0 and 4.3.4.
+
+Questions or a problem? Write to hello@whentofly.io.
