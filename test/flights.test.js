@@ -81,9 +81,9 @@ test('outbound addresses and headers include only explicit public inputs', async
   for (const args of [query, flexible])
     await invoke('/fares', { ...args, ...secret, ch: 'wrong', currency: 'EUR', earliest: '1900-01-01' })
   assert.deepEqual(calls.map(c => c.url), [
-    'https://whentofly.io/locations?q=New+York+%26+NJ&ch=internal-test',
-    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-26&latest=2027-03-29&min_days=3&max_days=3&adults=2&currency=GBP&ch=internal-test',
-    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-23&latest=2027-04-01&min_days=2&max_days=4&adults=2&currency=GBP&ch=internal-test'
+    'https://whentofly.io/locations?q=New+York+%26+NJ&ch=out-trek-dev',
+    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-26&latest=2027-03-29&min_days=3&max_days=3&adults=2&currency=GBP&ch=out-trek-dev',
+    'https://whentofly.io/search?from=city%3ALON&to=city%3ALIS&earliest=2027-03-23&latest=2027-04-01&min_days=2&max_days=4&adults=2&currency=GBP&ch=out-trek-dev'
   ])
   for (const { options } of calls) {
     assert.deepEqual(options.headers, { 'User-Agent': 'trek-plugin-flight-prices/' + manifest.version })
@@ -139,7 +139,7 @@ test('price alone determines order, including missing sellers and equal prices',
 })
 
 test('unsafe links leave the fare visible but cannot be opened, good URLs survive intact', async t => {
-  const url = 'https://whentofly.io/book/example?ch=internal-test'
+  const url = 'https://whentofly.io/book/example?ch=out-trek-dev'
   const links = ['http://whentofly.io/book/x', '//whentofly.io/book/x', 'https://whentofly.io.evil.invalid/book/x',
     'https://whentofly.io@evil.invalid/book/x', 'https://whentofly.io/book/../x', 'javascript:void(0)', url]
   const { invoke } = await setup(t, { fetch: answer(links.map(book_url => ({ ...exact[0], book_url }))) })

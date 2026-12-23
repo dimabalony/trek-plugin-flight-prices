@@ -83,7 +83,7 @@ function reply(body, status = 200) {
 }
 
 module.exports = function flights({ channel, fetch, now = Date.now }) {
-  if (!['out-trek', 'internal-test'].includes(channel)) throw new Error('Missing channel')
+  if (!['out-trek', 'out-trek-dev'].includes(channel)) throw new Error('Missing channel')
   const cache = new Map()
   const pending = new Map()
   const refreshes = new Map()

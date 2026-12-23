@@ -10,8 +10,8 @@ fares for the dates of the trip.
   at most one day more or less away. If your dates have no fare, it shows every
   nearby option.
 
-Prices are per adult for both flights, in the trip's currency, cheapest first.
-Times are local to each airport.
+Prices are per adult for both flights, before bags, in the trip's currency, cheapest
+first. Times are local to each airport.
 
 TREK remembers your departure city and number of adults for you alone. Everyone on
 the trip shares the destination.

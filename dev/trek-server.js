@@ -28,4 +28,4 @@ async function fares(url, options) {
   return new Response(body, answer)
 }
 
-module.exports = definePlugin(flights({ channel: 'internal-test', fetch: fares }))
+module.exports = definePlugin(flights({ channel: 'out-trek-dev', fetch: fares }))

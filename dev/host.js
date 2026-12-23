@@ -61,11 +61,11 @@ async function host({ trip = sample, engine = 'sqlite', fetch = fixture, permiss
       }
     }
   }
-  const plugin = flights({ channel: 'internal-test', now, async fetch(url, options) {
+  const plugin = flights({ channel: 'out-trek-dev', now, async fetch(url, options) {
     const address = new URL(url)
     check('http:outbound:' + address.host)
     if (address.protocol !== 'https:' || !manifest.egress.includes(address.host) ||
-        address.searchParams.get('ch') !== 'internal-test') throw new Error('Unapproved request')
+        address.searchParams.get('ch') !== 'out-trek-dev') throw new Error('Unapproved request')
     events.push('fetch')
     calls.push({ url, options })
     return fetch(url, options)
