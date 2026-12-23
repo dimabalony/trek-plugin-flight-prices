@@ -2,8 +2,17 @@
   "name": "trek-plugin-flight-prices",
   "private": true,
   "version": "1.0.0",
+  "type": "commonjs",
   "author": "whentofly",
   "homepage": "https://whentofly.io",
   "license": "MIT",
-  "devDependencies": { "trek-plugin-sdk": "*" }
+  "scripts": {
+    "test": "node --test",
+    "check": "trek-plugin validate .",
+    "dev": "trek-plugin dev .",
+    "pack": "trek-plugin pack ."
+  },
+  "devDependencies": {
+    "trek-plugin-sdk": "1.10.0"
+  }
 }
